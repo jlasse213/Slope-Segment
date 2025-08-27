@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slope Practice App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h1 {
+            margin-top: 30px;
+        }
+        #graph-container {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin: 20px 0;
+        }
+        #controls {
+            margin: 20px 0;
+        }
+        input[type="text"] {
+            padding: 8px;
+            font-size: 1rem;
+            width: 120px;
+        }
+        button {
+            padding: 8px 16px;
+            font-size: 1rem;
+            margin-left: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #0074d9;
+            color: #fff;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #005fa3;
+        }
+        #feedback {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Slope of a Line Segment Practice</h1>
+    <div id="graph-container">
+        <canvas id="graph" width="440" height="440"></canvas>
+    </div>
+    <div id="controls">
+        <label for="answer">Slope (fraction or decimal): </label>
+        <input type="text" id="answer" autocomplete="off">
+        <button id="submit">Check Answer</button>
+        <button id="new">New Question</button>
+        <div id="feedback"></div>
+    </div>
+    <script>
+        // Utility functions
+        function gcd(a, b) {
+            if (!b) return Math.abs(a);
+            return gcd(b, a % b);
+        }
+        function parseFraction(str) {
+            str = str.trim();
+            if (str.includes('/')) {
+                let [num, den] = str.split('/').map(Number);
+                if (isNaN(num) || isNaN(den) || den === 0) return null;
+                return num / den;
+            } else {
+                let val = Number(str);
+                if (isNaN(val)) return null;
+                return val;
+            }
+        }
+        // Graph and question logic
+        const canvas = document.getElementById('graph');
+        const ctx = canvas.getContext('2d');
+        const size = 440;
+        const origin = size / 2;
+        const scale = 20; // 1 unit = 20px
+        let pointA, pointB, correctSlope;
+        function randomInt() {
+            return Math.floor(Math.random() * 21) - 10;
+        }
+        function newQuestion() {
+            // Generate two distinct points
+            do {
+                pointA = { x: randomInt(), y: randomInt() };
+                pointB = { x: randomInt(), y: randomInt() };
+            } while (pointA.x === pointB.x && pointA.y === pointB.y);
+            // Avoid vertical lines (undefined slope)
+            while (pointA.x === pointB.x) {
+                pointB.x = randomInt();
+            }
+            correctSlope = (pointB.y - pointA.y) / (pointB.x - pointA.x);
+            drawGraph();
+            document.getElementById('answer').value = '';
+            document.getElementById('feedback').textContent = '';
+        }
+        function drawGraph() {
+            ctx.clearRect(0, 0, size, size);
+            // Draw grid
+            ctx.strokeStyle = '#ddd';
+            for (let i = -10; i <= 10; i++) {
+                // Vertical lines
+                ctx.beginPath();
+                ctx.moveTo(origin + i * scale, 0);
+                ctx.lineTo(origin + i * scale, size);
+                ctx.stroke();
+                // Horizontal lines
+                ctx.beginPath();
+                ctx.moveTo(0, origin - i * scale);
+                ctx.lineTo(size, origin - i * scale);
+                ctx.stroke();
+            }
+            // Draw axes
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, origin);
+            ctx.lineTo(size, origin);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(origin, 0);
+            ctx.lineTo(origin, size);
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            // Draw numbers
+            ctx.font = '12px Arial';
+            ctx.fillStyle = '#333';
+            for (let i = -10; i <= 10; i++) {
+                if (i !== 0) {
+                    ctx.fillText(i, origin + i * scale - 6, origin + 15);
+                    ctx.fillText(i, origin + 5, origin - i * scale + 4);
+                }
+            }
+            // Draw points
+            drawPoint(pointA, 'red');
+            drawPoint(pointB, 'blue');
+            // Draw segment
+            ctx.strokeStyle = '#0074d9';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(origin + pointA.x * scale, origin - pointA.y * scale);
+            ctx.lineTo(origin + pointB.x * scale, origin - pointB.y * scale);
+            ctx.stroke();
+            ctx.lineWidth = 1;
+        }
+        function drawPoint(pt, color) {
+            ctx.beginPath();
+            ctx.arc(origin + pt.x * scale, origin - pt.y * scale, 6, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = '#222';
+            ctx.stroke();
+            ctx.font = 'bold 14px Arial';
+            ctx.fillStyle = color;
+            ctx.fillText(`(${pt.x}, ${pt.y})`, origin + pt.x * scale + 8, origin - pt.y * scale - 8);
+        }
+        // Answer checking
+        document.getElementById('submit').onclick = function() {
+            const input = document.getElementById('answer').value;
+            const val = parseFraction(input);
+            if (val === null) {
+                document.getElementById('feedback').textContent = 'Please enter a valid number or fraction.';
+                document.getElementById('feedback').style.color = 'red';
+                return;
+            }
+            // Accept answers within a small tolerance for decimals
+            if (Math.abs(val - correctSlope) < 0.0001) {
+                document.getElementById('feedback').textContent = 'Correct! Well done!';
+                document.getElementById('feedback').style.color = 'green';
+            } else {
+                document.getElementById('feedback').textContent = 'Incorrect. Try again!';
+                document.getElementById('feedback').style.color = 'red';
+            }
+        };
+        document.getElementById('new').onclick = newQuestion;
+        // Start with a question
+        newQuestion();
+    </script>
+</body>
+</html>
